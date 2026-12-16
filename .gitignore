@@ -1,0 +1,12 @@
+# Compilación
+build/
+build-test/
+
+# Artefactos y firma: los APK se publican en GitHub Releases
+*.apk
+*.idsig
+*.jks
+
+# Entorno local
+.idea/
+local.properties
