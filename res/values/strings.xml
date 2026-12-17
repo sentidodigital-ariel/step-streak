@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Step Streak</string>
+    <string name="app_name_ultra">Step Streak Ultra</string>
     <string name="app_name_upper">STEP STREAK</string>
+    <string name="app_name_upper_ultra">STEP STREAK ULTRA</string>
 
     <string name="history">Historial</string>
     <string name="back">Volver</string>
@@ -30,6 +32,9 @@
 
     <string name="steps_today">pasos hoy</string>
     <string name="distance_fmt">≈ %1$s km recorridos</string>
+    <string name="floors_today_one">1 piso subido hoy</string>
+    <string name="floors_today_many">%1$s pisos subidos hoy</string>
+    <string name="floors_unavailable">Sin barómetro en este teléfono</string>
     <string name="streak_none">Sin racha todavía</string>
     <string name="streak_one">1 día seguido</string>
     <string name="streak_many">%1$d días seguidos</string>
@@ -52,6 +57,12 @@
     <string name="theme_label">COLOR DE LA APP</string>
     <string name="theme_hint">Se aplica al anillo, los gráficos y el widget.</string>
 
+    <string name="ultra_sensors_label">SENSORES ULTRA</string>
+    <string name="ultra_sensors_fmt">Podómetro: %1$s\nDetector de pasos: %2$s\nBarómetro: %3$s</string>
+    <string name="ultra_sensors_hint">El detector de pasos actualiza el velocímetro con cada paso y el barómetro estima los pisos subidos (un piso cada 3 metros de ascenso).</string>
+    <string name="sensor_yes">sí</string>
+    <string name="sensor_no">no</string>
+
     <string name="goal_label">META DIARIA</string>
     <string name="goal_hint">Pasos por día, entre 1.000 y 50.000</string>
     <string name="stride_label">ZANCADA</string>
@@ -71,6 +82,7 @@
     <string name="stride_note_fmt">Con %1$d cm, 100 pasos/min son %2$s km/h</string>
 
     <string name="notif_title">Step Streak activo</string>
+    <string name="notif_title_ultra">Step Streak Ultra activo</string>
     <string name="channel_name">Conteo de pasos</string>
     <string name="channel_desc">Mantiene el conteo activo con la pantalla apagada</string>
     <string name="stop">Detener</string>

@@ -37,6 +37,7 @@ public class SettingsActivity extends Activity {
     private View reminderTimeRow;
     private TextView strideNote;
     private LinearLayout themeRow;
+    private TextView ultraSensors;
     private final View[] swatchDots = new View[Palette.IDS.length];
     private final TextView[] swatchLabels = new TextView[Palette.IDS.length];
     private String selectedTheme = Palette.DEFAULT;
@@ -60,6 +61,15 @@ public class SettingsActivity extends Activity {
         themeRow = (LinearLayout) findViewById(R.id.themeRow);
         selectedTheme = Prefs.theme(this);
         buildThemeRow();
+
+        View ultraCard = findViewById(R.id.ultraCard);
+        if (Edition.isUltra(this)) {
+            ultraCard.setVisibility(View.VISIBLE);
+            ultraSensors = (TextView) findViewById(R.id.ultraSensors);
+            ultraSensors.setText(Edition.sensorSummary(this));
+        } else {
+            ultraCard.setVisibility(View.GONE);
+        }
 
         goalInput.setText(String.valueOf(Prefs.goal(this)));
         strideInput.setText(String.valueOf(Prefs.strideCm(this)));
@@ -190,6 +200,9 @@ public class SettingsActivity extends Activity {
 
         reminderTime.setTextColor(accent);
         strideNote.setTextColor(soft);
+        if (ultraSensors != null) {
+            ultraSensors.setTextColor(soft);
+        }
         TextView save = (TextView) findViewById(R.id.btnSave);
         save.setBackground(Palette.primaryBackground(this, selectedTheme));
         save.setTextColor(getColor(R.color.bg));
@@ -367,6 +380,7 @@ public class SettingsActivity extends Activity {
                     store.close();
                 }
                 StepService.today = 0;
+                StepService.todayFloors = 0;
                 StepWidget.update(SettingsActivity.this);
 
                 runOnUiThread(new Runnable() {

@@ -21,8 +21,12 @@ import java.io.FileNotFoundException;
  */
 public class ShareProvider extends ContentProvider {
 
-    public static final String AUTHORITY = "com.sentidodigital.stepstreak.share";
     public static final String FOLDER = "share";
+
+    /** La autoridad sigue al package para que la edición Ultra pueda convivir con la estándar. */
+    public static String authority(Context context) {
+        return context.getPackageName() + ".share";
+    }
 
     public static File folder(Context context) {
         return new File(context.getCacheDir(), FOLDER);

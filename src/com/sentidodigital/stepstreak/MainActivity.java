@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private TextView zoneLabel;
     private TextView avgLine;
     private TextView distanceLine;
+    private TextView floorsLine;
     private TextView streakChip;
     private TextView btnToggle;
     private TextView statusLine;
@@ -39,6 +40,8 @@ public class MainActivity extends Activity {
 
     private int goal = Prefs.DEFAULT_GOAL;
     private float stride = Prefs.DEFAULT_STRIDE_CM / 100f;
+    private boolean ultra = false;
+    private boolean hasBarometer = false;
     private Streak streak = Streak.empty();
     private GradientDrawable primaryBackground;
 
@@ -59,12 +62,21 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        ultra = Edition.isUltra(this);
+        hasBarometer = Edition.hasBarometer(this);
+        if (ultra) {
+            TextView title = (TextView) findViewById(R.id.appTitle);
+            title.setText(R.string.app_name_upper_ultra);
+        }
+
         ring = (RingView) findViewById(R.id.ring);
         rateValue = (TextView) findViewById(R.id.rateValue);
         kmhValue = (TextView) findViewById(R.id.kmhValue);
         zoneLabel = (TextView) findViewById(R.id.zoneLabel);
         avgLine = (TextView) findViewById(R.id.avgLine);
         distanceLine = (TextView) findViewById(R.id.distanceLine);
+        floorsLine = (TextView) findViewById(R.id.floorsLine);
+        floorsLine.setVisibility(ultra ? View.VISIBLE : View.GONE);
         streakChip = (TextView) findViewById(R.id.streakChip);
         btnToggle = (TextView) findViewById(R.id.btnToggle);
         statusLine = (TextView) findViewById(R.id.statusLine);
@@ -120,6 +132,9 @@ public class MainActivity extends Activity {
         int accent = Palette.accent(this);
         streakChip.setTextColor(accent);
         kmhValue.setTextColor(Palette.soft(this));
+        if (ultra) {
+            floorsLine.setTextColor(Palette.soft(this));
+        }
         primaryBackground = Palette.primaryBackground(this);
         ring.refreshPalette();
         gauge.refreshPalette();
@@ -257,14 +272,19 @@ public class MainActivity extends Activity {
         stride = Prefs.strideMeters(this);
 
         final int currentGoal = goal;
+        final boolean readFloors = ultra && hasBarometer;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 int today = 0;
+                int floors = 0;
                 Streak result = Streak.empty();
                 Store store = new Store(MainActivity.this);
                 try {
                     today = store.dayTotal(Dates.todayKey());
+                    if (readFloors) {
+                        floors = store.dayFloors(Dates.todayKey());
+                    }
                     result = Streak.compute(
                             store.totalsBetween(Streak.windowStartKey(), Dates.todayKey()),
                             currentGoal);
@@ -275,6 +295,7 @@ public class MainActivity extends Activity {
                 }
 
                 final int todayValue = today;
+                final int floorsValue = floors;
                 final Streak computed = result;
 
                 runOnUiThread(new Runnable() {
@@ -283,6 +304,9 @@ public class MainActivity extends Activity {
                         streak = computed;
                         if (!StepService.running) {
                             StepService.today = todayValue;
+                            if (ultra) {
+                                StepService.todayFloors = floorsValue;
+                            }
                         }
                         updateStreakChip();
                         updateUi();
@@ -336,6 +360,20 @@ public class MainActivity extends Activity {
         avgLine.setText(getString(R.string.avg_minute_fmt, numbers.format(average)));
         distanceLine.setText(getString(R.string.distance_fmt,
                 String.format(Dates.ES, "%.1f", today * stride / 1000f)));
+
+        if (ultra) {
+            if (hasBarometer) {
+                int floors = StepService.todayFloors;
+                if (floors == 1) {
+                    floorsLine.setText(R.string.floors_today_one);
+                } else {
+                    floorsLine.setText(getString(R.string.floors_today_many,
+                            numbers.format(floors)));
+                }
+            } else {
+                floorsLine.setText(R.string.floors_unavailable);
+            }
+        }
 
         if (tracking) {
             btnToggle.setText(R.string.stop_counting);

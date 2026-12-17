@@ -17,7 +17,7 @@ import java.util.Map;
 public class Store extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "stepstreak.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public Store(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
@@ -32,12 +32,18 @@ public class Store extends SQLiteOpenHelper {
                 + "day TEXT NOT NULL)");
         db.execSQL("CREATE INDEX idx_entries_day ON entries(day)");
         db.execSQL("CREATE INDEX idx_entries_ts ON entries(ts)");
+        db.execSQL("CREATE TABLE floors ("
+                + "day TEXT PRIMARY KEY,"
+                + "floors INTEGER NOT NULL)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS entries");
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS floors ("
+                    + "day TEXT PRIMARY KEY,"
+                    + "floors INTEGER NOT NULL)");
+        }
     }
 
     public void addSteps(int steps, long ts) {
@@ -99,12 +105,44 @@ public class Store extends SQLiteOpenHelper {
         return hours;
     }
 
+    /** Suma pisos subidos al día correspondiente a ts. */
+    public void addFloors(int floors, long ts) {
+        if (floors <= 0) {
+            return;
+        }
+        String day = Dates.dayKey(ts);
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO floors (day, floors) VALUES (?, 0)",
+                    new Object[]{day});
+            db.execSQL("UPDATE floors SET floors = floors + ? WHERE day = ?",
+                    new Object[]{floors, day});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public int dayFloors(String day) {
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT floors FROM floors WHERE day = ?",
+                new String[]{day});
+        try {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        } finally {
+            c.close();
+        }
+    }
+
     public void deleteOlderThan(long ts) {
         getWritableDatabase().delete("entries", "ts < ?", new String[]{String.valueOf(ts)});
     }
 
     public void clearAll() {
-        getWritableDatabase().delete("entries", null, null);
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("entries", null, null);
+        db.delete("floors", null, null);
     }
 
     public int rowCount() {

@@ -31,7 +31,7 @@ public final class Share {
             out.close();
         }
 
-        return Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + Uri.encode(name));
+        return Uri.parse("content://" + ShareProvider.authority(context) + "/" + Uri.encode(name));
     }
 
     public static Intent chooser(Context context, Uri uri, String mime, String subject) {

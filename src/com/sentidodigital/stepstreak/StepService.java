@@ -57,11 +57,18 @@ public class StepService extends Service implements SensorEventListener {
     public static volatile int rate = 0;
     public static volatile int rateAvg = 0;
     public static volatile int today = 0;
+    public static volatile int todayFloors = 0;
     public static volatile boolean running = false;
     public static volatile boolean sensorAvailable = true;
+    public static volatile boolean detectorActive = false;
+    public static volatile boolean barometerActive = false;
 
     private SensorManager sensorManager;
     private Sensor sensor;
+    private Sensor detector;
+    private Sensor pressure;
+    private boolean ultra;
+    private ElevationTracker elevation;
     private Handler handler;
     private ExecutorService io;
     private Store store;
@@ -69,6 +76,8 @@ public class StepService extends Service implements SensorEventListener {
     private float baseline = -1f;
     private float smoothed = 0f;
     private int pending = 0;
+    private int pendingFloors = 0;
+    private long lastDetectorAt = 0L;
     private int lastNotifiedRate = -1;
     private int lastNotifiedToday = -1;
 
@@ -153,10 +162,25 @@ public class StepService extends Service implements SensorEventListener {
                 : sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         sensorAvailable = sensor != null;
 
+        // La edición Ultra suma el detector de pasos y el barómetro cuando el
+        // teléfono los tiene; la estándar se queda solo con el podómetro.
+        ultra = Edition.isUltra(this);
+        if (ultra && sensorManager != null) {
+            detector = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
+            pressure = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
+            elevation = new ElevationTracker();
+        }
+
+        if (ultra) {
+            todayFloors = 0;
+        }
         io.execute(new Runnable() {
             @Override
             public void run() {
                 today = store.dayTotal(Dates.todayKey());
+                if (ultra) {
+                    todayFloors = store.dayFloors(Dates.todayKey());
+                }
             }
         });
 
@@ -194,14 +218,60 @@ public class StepService extends Service implements SensorEventListener {
         }
 
         sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        if (ultra) {
+            if (detector != null) {
+                detectorActive = sensorManager.registerListener(
+                        this, detector, SensorManager.SENSOR_DELAY_NORMAL);
+            }
+            if (pressure != null) {
+                barometerActive = sensorManager.registerListener(
+                        this, pressure, SensorManager.SENSOR_DELAY_NORMAL);
+            }
+        }
         return START_STICKY;
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (event == null || event.values == null || event.values.length == 0) {
+        if (event == null || event.values == null || event.values.length == 0
+                || event.sensor == null) {
             return;
         }
+        int type = event.sensor.getType();
+        long now = System.currentTimeMillis();
+
+        if (type == Sensor.TYPE_STEP_DETECTOR) {
+            if (!ultra) {
+                return;
+            }
+            // Un evento por paso: el velocímetro reacciona al instante.
+            lastDetectorAt = now;
+            window.add(now, 1);
+            liveWindow.add(now, 1);
+            if (elevation != null) {
+                elevation.onStep(now);
+            }
+            return;
+        }
+
+        if (type == Sensor.TYPE_PRESSURE) {
+            if (!ultra || elevation == null) {
+                return;
+            }
+            int floors = elevation.onPressure(event.values[0], now);
+            if (floors > 0) {
+                synchronized (this) {
+                    pendingFloors += floors;
+                    todayFloors += floors;
+                }
+            }
+            return;
+        }
+
+        if (type != Sensor.TYPE_STEP_COUNTER) {
+            return;
+        }
+
         float raw = event.values[0];
 
         if (baseline < 0f) {
@@ -217,9 +287,17 @@ public class StepService extends Service implements SensorEventListener {
         }
         baseline = raw;
 
-        long now = System.currentTimeMillis();
-        window.add(now, delta);
-        liveWindow.add(now, delta);
+        // Si el detector de pasos está funcionando, él alimenta el ritmo con
+        // cada paso; así el contador no duplica esos mismos pasos en la ventana.
+        boolean detectorWorking = ultra && detectorActive
+                && now - lastDetectorAt <= 15_000L;
+        if (!detectorWorking) {
+            window.add(now, delta);
+            liveWindow.add(now, delta);
+        }
+        if (elevation != null) {
+            elevation.onStep(now);
+        }
         synchronized (this) {
             pending += delta;
         }
@@ -232,11 +310,14 @@ public class StepService extends Service implements SensorEventListener {
 
     private void flush() {
         final int steps;
+        final int floors;
         synchronized (this) {
             steps = pending;
             pending = 0;
+            floors = pendingFloors;
+            pendingFloors = 0;
         }
-        if (steps <= 0) {
+        if (steps <= 0 && floors <= 0) {
             return;
         }
         final long ts = System.currentTimeMillis();
@@ -244,11 +325,26 @@ public class StepService extends Service implements SensorEventListener {
             @Override
             public void run() {
                 try {
-                    store.addSteps(steps, ts);
-                    int value = store.dayTotal(Dates.dayKey(ts));
+                    if (steps > 0) {
+                        store.addSteps(steps, ts);
+                    }
+                    if (floors > 0) {
+                        store.addFloors(floors, ts);
+                    }
+                    String day = Dates.dayKey(ts);
+                    int value = store.dayTotal(day);
                     if (value != today) {
                         today = value;
                         StepWidget.update(StepService.this);
+                    }
+                    if (ultra) {
+                        int dbFloors = store.dayFloors(day);
+                        synchronized (StepService.this) {
+                            // Solo se recalibra si no entraron pisos nuevos mientras se guardaba.
+                            if (pendingFloors == 0) {
+                                todayFloors = dbFloors;
+                            }
+                        }
                     }
                 } catch (Throwable t) {
                     Log.w(TAG, "No se pudieron guardar los pasos", t);
@@ -259,16 +355,29 @@ public class StepService extends Service implements SensorEventListener {
 
     private void flushNow() {
         int steps;
+        int floors;
         synchronized (this) {
             steps = pending;
             pending = 0;
+            floors = pendingFloors;
+            pendingFloors = 0;
         }
-        if (steps <= 0) {
+        if (steps <= 0 && floors <= 0) {
             return;
         }
         try {
-            store.addSteps(steps, System.currentTimeMillis());
-            today = store.dayTotal(Dates.todayKey());
+            long ts = System.currentTimeMillis();
+            if (steps > 0) {
+                store.addSteps(steps, ts);
+            }
+            if (floors > 0) {
+                store.addFloors(floors, ts);
+            }
+            String day = Dates.dayKey(ts);
+            today = store.dayTotal(day);
+            if (ultra) {
+                todayFloors = store.dayFloors(day);
+            }
         } catch (Throwable t) {
             Log.w(TAG, "No se pudieron guardar los pasos", t);
         }
@@ -300,8 +409,11 @@ public class StepService extends Service implements SensorEventListener {
             builder = new Notification.Builder(this);
         }
 
+        int titleRes = Edition.isUltra(this)
+                ? R.string.notif_title_ultra
+                : R.string.notif_title;
         builder.setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(R.string.notif_title))
+                .setContentTitle(getString(titleRes))
                 .setContentText(text)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -343,6 +455,8 @@ public class StepService extends Service implements SensorEventListener {
         running = false;
         rate = 0;
         rateAvg = 0;
+        detectorActive = false;
+        barometerActive = false;
         smoothed = 0f;
 
         if (sensorManager != null) {

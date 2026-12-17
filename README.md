@@ -6,7 +6,9 @@ exportación a PDF y CSV.
 
 **Creado por Sentido Digital**
 
-**Descargar APK:** [última versión](https://github.com/sentidodigital-ariel/step-streak/releases/latest)
+**Descargar APK:**
+- Estándar: [StepStreak.apk](https://github.com/sentidodigital-ariel/step-streak/releases/download/v1.1/StepStreak.apk)
+- Edición Ultra (S23 Ultra y similares): [StepStreakUltra.apk](https://github.com/sentidodigital-ariel/step-streak/releases/download/v1.1-ultra/StepStreakUltra.apk)
 
 ---
 
@@ -47,9 +49,33 @@ exportación a PDF y CSV.
 - **Icono con pisadas**: la app y la notificación usan dos pisadas, para no
   confundir el aviso con la señal del teléfono.
 
+## Edición Ultra
+
+Step Streak Ultra es un **APK aparte** (package
+`com.sentidodigital.stepstreak.ultra`) pensado para el Samsung Galaxy S23 Ultra
+y teléfonos similares. Se puede instalar junto a la versión estándar: cada una
+lleva su propio historial y sus propios ajustes.
+
+Aprovecha los sensores extra cuando el teléfono los tiene:
+
+- **Detector de pasos** (`TYPE_STEP_DETECTOR`): entrega un evento por paso, así
+  el velocímetro y las zonas de intensidad reaccionan al instante. El podómetro
+  (`TYPE_STEP_COUNTER`) sigue siendo la fuente del total diario, de modo que no
+  se cuentan pasos dos veces.
+- **Barómetro** (`TYPE_PRESSURE`): estima los **pisos subidos** (un piso cada
+  3 metros de ascenso) y los muestra debajo de la distancia en la pantalla
+  principal. Solo cuenta mientras hay pasos recientes, así que ignora ascensores
+  y cambios de clima.
+- **Ajustes → Sensores Ultra**: muestra cuáles de esos sensores tiene el
+  teléfono. Si falta alguno, la app sigue funcionando como la estándar.
+
+Se compila con `.\build.ps1 -Edition Ultra` y genera `StepStreakUltra.apk`.
+
 ## Instalación
 
-1. Descargá `StepStreak.apk` desde [Releases](https://github.com/sentidodigital-ariel/step-streak/releases/latest) (o generalo con `.\build.ps1`) y copialo al teléfono.
+1. Descargá el APK que corresponda desde [Releases](https://github.com/sentidodigital-ariel/step-streak/releases)
+   (`StepStreak.apk` o `StepStreakUltra.apk`), o generalo con `.\build.ps1` /
+   `.\build.ps1 -Edition Ultra`, y copialo al teléfono.
 2. Abrilo y aceptá la instalación de orígenes desconocidos si Android la pide.
 3. Al abrir la app, tocá **Iniciar conteo** y concedé los permisos:
    - *Actividad física* → necesario para leer el podómetro (Android 10+).
@@ -115,13 +141,16 @@ techo.
 El proyecto se compila sin Gradle, con las herramientas del SDK de Android:
 
 ```powershell
-.\build.ps1
+.\build.ps1                  # versión estándar -> StepStreak.apk
+.\build.ps1 -Edition Ultra   # edición Ultra    -> StepStreakUltra.apk
 ```
 
 Requisitos: JDK de Android Studio, Android SDK con `build-tools` 36 y
 `platforms/android-37.0`. El script compila recursos con `aapt2`, compila el
 Java, pasa todo por `d8`, arma el APK, lo alinea y lo firma. Si `keystore.jks`
-no existe lo genera (clave `stepstreak123`).
+no existe lo genera (clave `stepstreak123`). Para la edición Ultra el script
+genera un manifiesto con su propio package, label y authority de compartir,
+para que pueda convivir con la versión estándar.
 
 Para publicar una actualización encima de la instalada hay que firmar con el
 mismo `keystore.jks`.
@@ -132,12 +161,15 @@ mismo `keystore.jks`.
 AndroidManifest.xml
 build.ps1                     compilación completa + firma
 keystore.jks                  clave de firma
-StepStreak.apk                APK listo para instalar
+StepStreak.apk                APK estándar listo para instalar
+StepStreakUltra.apk           APK de la edición Ultra
 src/com/sentidodigital/stepstreak/
-    MainActivity.java         pantalla principal (anillo, racha, velocímetro)
-    SettingsActivity.java     meta, zancada, arranque automático, borrar datos
+    MainActivity.java         pantalla principal (anillo, racha, velocímetro, pisos Ultra)
+    SettingsActivity.java     meta, zancada, color, sensores Ultra, borrar datos
     HistoryActivity.java      historial día / semana / mes + exportación
-    StepService.java          servicio en primer plano + sensor
+    StepService.java          servicio en primer plano + sensores
+    Edition.java              distingue la edición Ultra por su package
+    ElevationTracker.java     pisos subidos a partir del barómetro (Ultra)
     StepWidget.java           widget de pantalla de inicio
     Reminders.java            programación del recordatorio diario
     ReminderReceiver.java     aviso de pasos faltantes
@@ -172,6 +204,14 @@ la ventana y se suma lo que queda.
 
 Si el contador del sensor retrocede (reinicio del teléfono) la app reajusta la
 base en lugar de restar pasos.
+
+En la edición Ultra el ritmo se alimenta con el detector de pasos (un evento por
+paso) y el contador sigue sumando el total; si el detector no está disponible,
+la app vuelve sola al cálculo con el contador. Los pisos subidos salen de la
+presión atmosférica: se toman lecturas del barómetro, se convierten a altura
+con la fórmula estándar y se suma un piso cada 3 metros de ascenso mientras haya
+pasos recientes. Al bajar o al quedarse quieto, la referencia se acomoda al
+nivel actual.
 
 ---
 
