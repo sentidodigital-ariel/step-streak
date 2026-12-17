@@ -74,6 +74,9 @@ public class StepWidget extends AppWidgetProvider {
         float km = today * Prefs.strideMeters(context) / 1000f;
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
+        int accent = Palette.accent(context);
+        views.setTextColor(R.id.widgetTitle, accent);
+        views.setTextColor(R.id.widgetStreak, accent);
         views.setTextViewText(R.id.widgetSteps, numbers.format(today));
         views.setTextViewText(R.id.widgetDetail, context.getString(
                 R.string.widget_detail_fmt,

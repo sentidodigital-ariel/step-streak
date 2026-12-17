@@ -40,6 +40,7 @@ public class HistoryActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setTheme(Palette.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
 
@@ -56,6 +57,9 @@ public class HistoryActivity extends Activity {
         btnCsv = (TextView) findViewById(R.id.btnCsv);
         btnShare = (TextView) findViewById(R.id.btnShare);
         chartBox = (FrameLayout) findViewById(R.id.chartBox);
+
+        btnExport.setBackground(Palette.primaryBackground(this));
+        btnExport.setTextColor(getColor(R.color.bg));
 
         findViewById(R.id.btnBack).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -121,7 +125,7 @@ public class HistoryActivity extends Activity {
         view.setTextColor(getColor(active ? R.color.bg : R.color.muted));
         view.setTypeface(Typeface.create(Typeface.DEFAULT,
                 active ? Typeface.BOLD : Typeface.NORMAL));
-        view.setBackgroundResource(active ? R.drawable.bg_pill : 0);
+        view.setBackground(active ? Palette.pillBackground(this) : null);
     }
 
     private void load() {

@@ -27,8 +27,6 @@ public class HeatmapView extends View {
     private static final String[] HEADERS = {"L", "M", "M", "J", "V", "S", "D"};
 
     private static final int COL_EMPTY = 0xFF1A222B;
-    private static final int COL_DARK = 0xFF2B3C1E;
-    private static final int COL_LIME = 0xFFC6F135;
     private static final int COL_INK = 0xFF0B0F14;
     private static final int COL_MUTED = 0xFF7A8794;
     private static final int COL_SELECTED = 0xFFE8EEF4;
@@ -54,6 +52,8 @@ public class HeatmapView extends View {
     private float cell;
     private float density;
     private float scaledDensity;
+    private int accent = 0xFFA3E635;
+    private int accentDark = 0xFF34421F;
 
     public HeatmapView(Context context) {
         super(context);
@@ -84,11 +84,23 @@ public class HeatmapView extends View {
 
         todayPaint.setStyle(Paint.Style.STROKE);
         todayPaint.setStrokeWidth(dp(1.6f));
-        todayPaint.setColor(COL_LIME);
-
         selectedPaint.setStyle(Paint.Style.STROKE);
         selectedPaint.setStrokeWidth(dp(2f));
         selectedPaint.setColor(COL_SELECTED);
+
+        applyPalette();
+    }
+
+    /** Relee el color de acento guardado y repinta el calendario. */
+    public void refreshPalette() {
+        applyPalette();
+        invalidate();
+    }
+
+    private void applyPalette() {
+        accent = Palette.accent(getContext());
+        accentDark = Palette.deep(getContext());
+        todayPaint.setColor(accent);
     }
 
     public void setData(List<String> days, Map<String, Integer> data) {
@@ -237,7 +249,7 @@ public class HeatmapView extends View {
         }
         float ratio = steps / (float) maxSteps;
         ratio = 0.22f + 0.78f * Math.min(1f, ratio);
-        return blend(COL_DARK, COL_LIME, ratio);
+        return blend(accentDark, accent, ratio);
     }
 
     private static int blend(int from, int to, float t) {

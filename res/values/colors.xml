@@ -3,9 +3,9 @@
     <color name="bg">#0B0F14</color>
     <color name="surface">#141B22</color>
     <color name="surface2">#1C252E</color>
-    <color name="lime">#C6F135</color>
-    <color name="lime_dim">#9BE03A</color>
-    <color name="teal">#35D0C0</color>
+    <color name="lime">#A3E635</color>
+    <color name="lime_dim">#8FCB2C</color>
+    <color name="teal">#C6F082</color>
     <color name="text">#E8EEF4</color>
     <color name="muted">#7A8794</color>
     <color name="track">#232D38</color>

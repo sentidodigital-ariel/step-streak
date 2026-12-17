@@ -23,22 +23,41 @@ public class CadenceGaugeView extends View {
 
     private static final float MAX = 180f;
     private static final float[] LIMITS = {0f, 60f, 100f, 130f, 180f};
-    private static final int[] COLORS = {0xFF3A4A59, 0xFF35D0C0, 0xFFC6F135, 0xFFFFA53D};
+    private static final int COL_REST = 0xFF3A4A59;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final int[] colors = new int[4];
 
     private int rate = 0;
     private float density;
 
     public CadenceGaugeView(Context context) {
         super(context);
-        density = getResources().getDisplayMetrics().density;
+        init();
     }
 
     public CadenceGaugeView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        init();
+    }
+
+    private void init() {
         density = getResources().getDisplayMetrics().density;
+        applyPalette();
+    }
+
+    /** Relee el color de acento guardado y repinta la barra. */
+    public void refreshPalette() {
+        applyPalette();
+        invalidate();
+    }
+
+    private void applyPalette() {
+        colors[0] = COL_REST;
+        colors[1] = Palette.soft(getContext());
+        colors[2] = Palette.accent(getContext());
+        colors[3] = Palette.ORANGE;
     }
 
     public void setRate(int value) {
@@ -65,13 +84,13 @@ public class CadenceGaugeView extends View {
     public static int zoneColor(Context context, int zone) {
         switch (zone) {
             case ZONE_WALK:
-                return 0xFF35D0C0;
+                return Palette.soft(context);
             case ZONE_BRISK:
-                return 0xFFC6F135;
+                return Palette.accent(context);
             case ZONE_FAST:
-                return 0xFFFFA53D;
+                return Palette.ORANGE;
             default:
-                return 0xFF7A8794;
+                return Palette.MUTED;
         }
     }
 
@@ -99,7 +118,7 @@ public class CadenceGaugeView extends View {
             rect.set(from + (i == 0 ? 0 : gap / 2f), 0,
                     to - (i == 3 ? 0 : gap / 2f), height);
 
-            paint.setColor(COLORS[i]);
+            paint.setColor(colors[i]);
             paint.setAlpha(48);
             canvas.drawRoundRect(rect, radius, radius, paint);
 
@@ -109,7 +128,7 @@ public class CadenceGaugeView extends View {
                 float end = from + (to - from) * filled;
                 rect.set(from + (i == 0 ? 0 : gap / 2f), 0,
                         Math.max(from + radius, end), height);
-                paint.setColor(COLORS[i]);
+                paint.setColor(colors[i]);
                 paint.setAlpha(255);
                 canvas.drawRoundRect(rect, radius, radius, paint);
             }

@@ -21,8 +21,6 @@ public class BarChartView extends View {
         void onPick(int index);
     }
 
-    private static final int COL_LIME = 0xFFC6F135;
-    private static final int COL_TEAL = 0xFF35D0C0;
     private static final int COL_GRID = 0xFF1F2831;
     private static final int COL_EMPTY = 0xFF232D38;
     private static final int COL_MUTED = 0xFF7A8794;
@@ -42,6 +40,8 @@ public class BarChartView extends View {
 
     private float density;
     private float scaledDensity;
+    private int accent = 0xFFA3E635;
+    private int accentSoft = 0xFFC6F082;
 
     public BarChartView(Context context) {
         super(context);
@@ -74,6 +74,30 @@ public class BarChartView extends View {
         selectedPaint.setStyle(Paint.Style.STROKE);
         selectedPaint.setStrokeWidth(dp(1.6f));
         selectedPaint.setColor(COL_SELECTED);
+
+        applyPalette();
+    }
+
+    /** Relee el color de acento guardado y repinta las barras. */
+    public void refreshPalette() {
+        applyPalette();
+        invalidate();
+    }
+
+    private void applyPalette() {
+        accent = Palette.accent(getContext());
+        accentSoft = Palette.soft(getContext());
+        int height = getHeight();
+        if (height > 0) {
+            buildShader(height);
+        }
+    }
+
+    private void buildShader(int height) {
+        barPaint.setShader(new LinearGradient(
+                0, 0, 0, height,
+                accent, accentSoft,
+                Shader.TileMode.CLAMP));
     }
 
     public void setData(int[] values, String[] labels) {
@@ -108,10 +132,7 @@ public class BarChartView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        barPaint.setShader(new LinearGradient(
-                0, 0, 0, h,
-                COL_LIME, COL_TEAL,
-                Shader.TileMode.CLAMP));
+        buildShader(h);
     }
 
     private int indexAt(float x) {

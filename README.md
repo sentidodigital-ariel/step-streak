@@ -32,8 +32,8 @@ exportación a PDF y CSV.
   - *Hoy*: barras por hora (24 posiciones).
   - *Semana*: últimos 7 días.
   - *Mes*: calendario con la intensidad de cada día.
-- **Ajustes**: meta diaria, zancada, arranque automático y borrado completo del
-  historial.
+- **Ajustes**: meta diaria, zancada, arranque automático, color de la app y
+  borrado completo del historial.
 - **Informes**: PDF con total, promedio, mejor día, racha y gráfico; o CSV con el
   detalle por hora o por día. Se guardan en `Descargas/StepStreak`.
 - **Compartir el PDF**: abre el selector de Android para mandarlo por WhatsApp,
@@ -42,6 +42,10 @@ exportación a PDF y CSV.
   la meta y cuántos días de racha están en juego. Si el día ya está cumplido, no
   molesta.
 - **Widget** de pantalla de inicio con los pasos de hoy, la distancia y la racha.
+- **Color de la app**: cinco acentos (Celeste, Lima, Naranja, Violeta y Rosa)
+  que cambian el anillo, el velocímetro, los gráficos, los botones y el widget.
+- **Icono con pisadas**: la app y la notificación usan dos pisadas, para no
+  confundir el aviso con la señal del teléfono.
 
 ## Instalación
 
@@ -62,6 +66,8 @@ de la aplicación, que es el único camino posible en ese caso.
 
 - **Meta diaria**: en Ajustes. Por defecto 8.000 pasos; el anillo de la pantalla
   principal muestra el avance contra esa meta.
+- **Color de la app**: en Ajustes, elegí uno de los cinco acentos. El cambio se
+  aplica al instante y también al widget.
 - **Zancada**: en Ajustes, en centímetros. Sirve para estimar distancia y
   velocidad. 72 cm es un valor razonable para una persona adulta; si querés un
   número más propio, dividí una distancia conocida por la cantidad de pasos.
@@ -140,7 +146,8 @@ src/com/sentidodigital/stepstreak/
     Dates.java                claves de día y rangos en hora local
     RateWindow.java           ventana deslizante de pasos
     Streak.java               racha actual y mejor racha
-    Prefs.java                meta, zancada y arranque automático
+    Prefs.java                meta, zancada, color y arranque automático
+    Palette.java              colores de acento disponibles y sus derivados
     Report.java               datos calculados de un período
     PdfReport.java            generación y guardado del PDF
     CsvExport.java            exportación a CSV

@@ -4,14 +4,22 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.TimePicker;
@@ -28,12 +36,17 @@ public class SettingsActivity extends Activity {
     private TextView reminderTime;
     private View reminderTimeRow;
     private TextView strideNote;
+    private LinearLayout themeRow;
+    private final View[] swatchDots = new View[Palette.IDS.length];
+    private final TextView[] swatchLabels = new TextView[Palette.IDS.length];
+    private String selectedTheme = Palette.DEFAULT;
 
     private int reminderHour = Prefs.DEFAULT_REMINDER_HOUR;
     private int reminderMinute = Prefs.DEFAULT_REMINDER_MINUTE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setTheme(Palette.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
@@ -44,6 +57,9 @@ public class SettingsActivity extends Activity {
         reminderTime = (TextView) findViewById(R.id.reminderTime);
         reminderTimeRow = findViewById(R.id.reminderTimeRow);
         strideNote = (TextView) findViewById(R.id.strideNote);
+        themeRow = (LinearLayout) findViewById(R.id.themeRow);
+        selectedTheme = Prefs.theme(this);
+        buildThemeRow();
 
         goalInput.setText(String.valueOf(Prefs.goal(this)));
         strideInput.setText(String.valueOf(Prefs.strideCm(this)));
@@ -117,6 +133,104 @@ public class SettingsActivity extends Activity {
                 confirmDelete();
             }
         });
+
+        applyPalettePreview();
+    }
+
+    private void buildThemeRow() {
+        themeRow.removeAllViews();
+        for (int i = 0; i < Palette.IDS.length; i++) {
+            final String id = Palette.IDS[i];
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            item.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            item.setPadding(dp(2), dp(4), dp(2), dp(4));
+            item.setClickable(true);
+            item.setFocusable(true);
+
+            View dot = new View(this);
+            int size = dp(34);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(size, size);
+            dotParams.gravity = Gravity.CENTER_HORIZONTAL;
+            dot.setLayoutParams(dotParams);
+
+            TextView label = new TextView(this);
+            label.setText(Palette.NAMES[i]);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+            label.setSingleLine(true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelParams.topMargin = dp(6);
+            label.setLayoutParams(labelParams);
+
+            item.addView(dot);
+            item.addView(label);
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectedTheme = id;
+                    applyPalettePreview();
+                }
+            });
+
+            swatchDots[i] = dot;
+            swatchLabels[i] = label;
+            themeRow.addView(item);
+        }
+    }
+
+    /** Muestra el color elegido en la pantalla mientras todavía no se guardó. */
+    private void applyPalettePreview() {
+        int accent = Palette.color(selectedTheme);
+        int soft = Palette.soft(selectedTheme);
+
+        reminderTime.setTextColor(accent);
+        strideNote.setTextColor(soft);
+        TextView save = (TextView) findViewById(R.id.btnSave);
+        save.setBackground(Palette.primaryBackground(this, selectedTheme));
+        save.setTextColor(getColor(R.color.bg));
+        tintSwitch(reminderSwitch, accent);
+        tintSwitch(autoStartSwitch, accent);
+
+        updateSwatches();
+    }
+
+    private void updateSwatches() {
+        for (int i = 0; i < Palette.IDS.length; i++) {
+            boolean on = Palette.IDS[i].equals(selectedTheme);
+            GradientDrawable shape = new GradientDrawable();
+            shape.setShape(GradientDrawable.OVAL);
+            shape.setColor(Palette.COLORS[i]);
+            if (on) {
+                shape.setStroke(dp(3), getColor(R.color.text));
+            } else {
+                shape.setStroke(dp(1), getColor(R.color.track));
+            }
+            swatchDots[i].setBackground(shape);
+            swatchLabels[i].setTextColor(getColor(on ? R.color.text : R.color.muted));
+            swatchLabels[i].setTypeface(Typeface.create(Typeface.DEFAULT,
+                    on ? Typeface.BOLD : Typeface.NORMAL));
+        }
+    }
+
+    private void tintSwitch(Switch view, int accent) {
+        int[][] states = new int[][]{
+                new int[]{android.R.attr.state_checked},
+                new int[]{}
+        };
+        view.setThumbTintList(new ColorStateList(states,
+                new int[]{accent, getColor(R.color.muted)}));
+        view.setTrackTintList(new ColorStateList(states,
+                new int[]{Palette.blend(accent, getColor(R.color.bg), 0.35f),
+                        getColor(R.color.track)}));
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     private void dimTimeRow() {
@@ -172,7 +286,16 @@ public class SettingsActivity extends Activity {
         Prefs.setStrideCm(this, stride);
         Prefs.setAutoStart(this, autoStartSwitch.isChecked());
         Prefs.setReminder(this, reminderSwitch.isChecked(), reminderHour, reminderMinute);
+        Prefs.setTheme(this, selectedTheme);
         Reminders.schedule(this);
+
+        final Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                StepWidget.update(app);
+            }
+        }).start();
 
         if (loud) {
             Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show();

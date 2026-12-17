@@ -49,6 +49,9 @@
     <string name="pick_fmt">%1$s · %2$s pasos · %3$s km</string>
     <string name="pick_hour_fmt">%1$sh a %2$sh</string>
 
+    <string name="theme_label">COLOR DE LA APP</string>
+    <string name="theme_hint">Se aplica al anillo, los gráficos y el widget.</string>
+
     <string name="goal_label">META DIARIA</string>
     <string name="goal_hint">Pasos por día, entre 1.000 y 50.000</string>
     <string name="stride_label">ZANCADA</string>

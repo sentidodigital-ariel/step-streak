@@ -18,6 +18,7 @@ public final class Prefs {
     private static final String KEY_REMINDER_HOUR = "reminder_hour";
     private static final String KEY_REMINDER_MINUTE = "reminder_minute";
     private static final String KEY_PERMISSION_ASKED = "permission_asked";
+    private static final String KEY_THEME = "theme";
 
     public static final int DEFAULT_GOAL = 8000;
     public static final int DEFAULT_STRIDE_CM = 72;
@@ -96,5 +97,18 @@ public final class Prefs {
 
     public static void setPermissionAsked(Context context, boolean value) {
         prefs(context).edit().putBoolean(KEY_PERMISSION_ASKED, value).apply();
+    }
+
+    /** Color de acento elegido. Si el valor guardado no existe, vuelve al de fábrica. */
+    public static String theme(Context context) {
+        String id = prefs(context).getString(KEY_THEME, Palette.DEFAULT);
+        return Palette.indexOf(id) >= 0 ? id : Palette.DEFAULT;
+    }
+
+    public static void setTheme(Context context, String id) {
+        if (Palette.indexOf(id) < 0) {
+            id = Palette.DEFAULT;
+        }
+        prefs(context).edit().putString(KEY_THEME, id).apply();
     }
 }

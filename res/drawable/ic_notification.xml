@@ -4,7 +4,23 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M4,17h3v4h-3zM8.5,12.5h3v8.5h-3zM13,8h3v13h-3zM17.5,3.5h3v17.5h-3z" />
+    <!-- Dos pisadas en diagonal: la de atrás abajo a la izquierda -->
+    <group
+        android:rotation="-8"
+        android:translateX="7.1"
+        android:translateY="14.3">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M 0.15,-6.7 C 2.1,-6.7 3.55,-5.2 3.6,-3.35 C 3.65,-2 2.95,-1.05 2.3,-0.15 C 1.8,0.55 1.45,1.05 1.5,1.9 C 1.55,2.75 2.35,3.4 2.25,4.55 C 2.1,6 1.15,6.95 -0.2,6.95 C -1.55,6.95 -2.5,5.95 -2.6,4.55 C -2.68,3.45 -2.3,2.6 -2.5,1.5 C -2.7,0.4 -3.55,-0.35 -3.55,-1.9 C -3.55,-3.4 -3.3,-4.95 -2.4,-5.9 C -1.75,-6.58 -0.8,-6.72 0.15,-6.7 Z" />
+    </group>
+    <!-- La pisada adelantada, espejada y arriba a la derecha -->
+    <group
+        android:rotation="8"
+        android:scaleX="-1"
+        android:translateX="16.9"
+        android:translateY="9.7">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M 0.15,-6.7 C 2.1,-6.7 3.55,-5.2 3.6,-3.35 C 3.65,-2 2.95,-1.05 2.3,-0.15 C 1.8,0.55 1.45,1.05 1.5,1.9 C 1.55,2.75 2.35,3.4 2.25,4.55 C 2.1,6 1.15,6.95 -0.2,6.95 C -1.55,6.95 -2.5,5.95 -2.6,4.55 C -2.68,3.45 -2.3,2.6 -2.5,1.5 C -2.7,0.4 -3.55,-0.35 -3.55,-1.9 C -3.55,-3.4 -3.3,-4.95 -2.4,-5.9 C -1.75,-6.58 -0.8,-6.72 0.15,-6.7 Z" />
+    </group>
 </vector>

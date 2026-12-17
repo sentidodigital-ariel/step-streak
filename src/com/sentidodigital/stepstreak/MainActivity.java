@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity {
     private int goal = Prefs.DEFAULT_GOAL;
     private float stride = Prefs.DEFAULT_STRIDE_CM / 100f;
     private Streak streak = Streak.empty();
+    private GradientDrawable primaryBackground;
 
     private final NumberFormat numbers = NumberFormat.getIntegerInstance(Dates.ES);
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -53,6 +55,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setTheme(Palette.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -106,9 +109,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        applyPalette();
         reload();
         handler.removeCallbacks(refresh);
         handler.post(refresh);
+    }
+
+    /** Aplica el color de acento guardado a los elementos con color propio. */
+    private void applyPalette() {
+        int accent = Palette.accent(this);
+        streakChip.setTextColor(accent);
+        kmhValue.setTextColor(Palette.soft(this));
+        primaryBackground = Palette.primaryBackground(this);
+        ring.refreshPalette();
+        gauge.refreshPalette();
+        updateUi();
     }
 
     @Override
@@ -329,7 +344,10 @@ public class MainActivity extends Activity {
         } else {
             btnToggle.setText(R.string.start_counting);
             btnToggle.setTextColor(getColor(R.color.bg));
-            btnToggle.setBackgroundResource(R.drawable.btn_primary);
+            if (primaryBackground == null) {
+                primaryBackground = Palette.primaryBackground(this);
+            }
+            btnToggle.setBackground(primaryBackground);
         }
 
         if (noSensor) {

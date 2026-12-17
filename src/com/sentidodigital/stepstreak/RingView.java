@@ -24,8 +24,6 @@ public class RingView extends View {
     private static final int COL_TEXT = 0xFFE8EEF4;
     private static final int COL_MUTED = 0xFF7A8794;
     private static final int COL_TRACK = 0xFF232D38;
-    private static final int COL_LIME = 0xFFC6F135;
-    private static final int COL_TEAL = 0xFF35D0C0;
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,6 +38,11 @@ public class RingView extends View {
     private int goal = 8000;
     private float density;
     private float scaledDensity;
+    private int accent = 0xFFA3E635;
+    private int accentSoft = 0xFFC6F082;
+    private float centerX;
+    private float centerY;
+    private float radius;
 
     public RingView(Context context) {
         super(context);
@@ -82,6 +85,27 @@ public class RingView extends View {
         goalPaint.setTextSize(sp(12));
         goalPaint.setLetterSpacing(0.06f);
         goalPaint.setTextAlign(Paint.Align.CENTER);
+
+        applyPalette();
+    }
+
+    /** Relee el color de acento guardado y repinta el anillo. */
+    public void refreshPalette() {
+        applyPalette();
+        invalidate();
+    }
+
+    private void applyPalette() {
+        accent = Palette.accent(getContext());
+        accentSoft = Palette.soft(getContext());
+        if (radius > 0) {
+            ringPaint.setShader(new LinearGradient(
+                    centerX - radius, centerY + radius,
+                    centerX + radius, centerY - radius,
+                    new int[]{accent, Palette.blend(accent, accentSoft, 0.45f), accentSoft},
+                    new float[]{0f, 0.55f, 1f},
+                    Shader.TileMode.CLAMP));
+        }
     }
 
     public void setSteps(int steps, int goal) {
@@ -106,17 +130,11 @@ public class RingView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        float cx = w / 2f;
-        float cy = h / 2f;
-        float radius = Math.min(w, h) / 2f - dp(18) / 2f - dp(6);
-        oval.set(cx - radius, cy - radius, cx + radius, cy + radius);
-
-        ringPaint.setShader(new LinearGradient(
-                cx - radius, cy + radius,
-                cx + radius, cy - radius,
-                new int[]{COL_LIME, 0xFF9BE03A, COL_TEAL},
-                new float[]{0f, 0.55f, 1f},
-                Shader.TileMode.CLAMP));
+        centerX = w / 2f;
+        centerY = h / 2f;
+        radius = Math.min(w, h) / 2f - dp(18) / 2f - dp(6);
+        oval.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
+        applyPalette();
     }
 
     @Override

@@ -8,4 +8,29 @@
         <item name="android:colorAccent">@color/lime</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <style name="AppTheme.Celeste">
+        <item name="android:colorPrimary">#4FC3F7</item>
+        <item name="android:colorAccent">#4FC3F7</item>
+    </style>
+
+    <style name="AppTheme.Lima">
+        <item name="android:colorPrimary">#A3E635</item>
+        <item name="android:colorAccent">#A3E635</item>
+    </style>
+
+    <style name="AppTheme.Naranja">
+        <item name="android:colorPrimary">#FB923C</item>
+        <item name="android:colorAccent">#FB923C</item>
+    </style>
+
+    <style name="AppTheme.Violeta">
+        <item name="android:colorPrimary">#A78BFA</item>
+        <item name="android:colorAccent">#A78BFA</item>
+    </style>
+
+    <style name="AppTheme.Rosa">
+        <item name="android:colorPrimary">#F472B6</item>
+        <item name="android:colorAccent">#F472B6</item>
+    </style>
 </resources>
